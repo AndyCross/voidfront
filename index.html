@@ -90,6 +90,9 @@ header strong,#turn{white-space:nowrap}header strong{letter-spacing:2px;font-siz
  @keyframes grow{from{transform:scaleX(0)}}
  @keyframes appear{from{opacity:0;top:-8px}}
 }
+aside button.blocked:disabled{opacity:1;background:#121e30;color:#b4c1d4;border-color:#34445b}
+.shortfall{display:block;clear:both;color:#ffba92;font:500 12px/1.4 system-ui;padding-top:4px}
+@media(max-height:650px){aside button.blocked{padding-block:7px}}
 </style>
 <header><div class="row"><strong><em>◢◤</em> VOIDFRONT</strong><small id="turn"></small><button id="help" aria-label="Field guide" onclick="guide.showModal()">?</button></div><div id="resources"></div></header>
 <main>
@@ -256,6 +259,11 @@ function advance(){
  render();tab(0)
 }
 function yieldFor(k){return state.level.reduce((v,l,i)=>v+l*income[i][k],0)}
+const launchFuel=35
+function shortage(cost){
+ const missing=cost.flatMap((amount,i)=>amount>state.r[i]?[amount-state.r[i]+' '+types[i].toLowerCase()]:[])
+ return missing.length?'Short by '+missing.join(', '):''
+}
 const costs=[[100,40,0],[260,160,40],[220,180,0],[300,200,50],[90,100,15]]
 function buy(k){
  let s=state,i=sel,g=s.base[i]
@@ -276,7 +284,7 @@ function dispatch(){
  let from=+$('origin').value,g=state.base[from],f=+$('fighters').value,c=+$('cruisers').value
  let at=state.t+eta(from,sel)
  state.routes.push({from,to:sel,f,c,start:state.t,at})
- state.r[2]-=35;g.f-=f;g.c-=c
+ state.r[2]-=launchFuel;g.f-=f;g.c-=c
  report(sel,names[from]+' → '+names[sel]+' • '+(2*f+7*c)+' power due T'+at)
  render();tab(0)
 }
@@ -288,8 +296,11 @@ function plan(reset){
   el.disabled=!max;$(id+'N').textContent=el.value+'/'+max
  }
  let n=2*$('fighters').value+7*$('cruisers').value
- $('send').disabled=!n||state.r[2]<35
- $('send').textContent=(state.level[sel]?'Reinforce':'Invade')+' • '+n+' power • 35 fuel'
+ const reason=[n?'':'Select ships',shortage([0,0,launchFuel])].filter(Boolean).join(' · ')
+ $('send').disabled=!!reason
+ $('send').classList.toggle('blocked',!!reason)
+ $('send').textContent=(state.level[sel]?'Reinforce':'Invade')+' • '+n+' power • '+launchFuel+' fuel'
+ if(reason)$('send').insertAdjacentHTML('beforeend','<span class="shortfall">'+reason+'</span>')
  let threat=incoming(sel)[0]
  $('forecast').textContent='Arrival T'+(state.t+d)+' · '+d+' turn'+(d===1?'':'s')+(threat?(threat.at<state.t+d?' • Too late for raid':' • Before combat'):state.level[sel]?'':' • Expected defense '+(state.power[sel]+(hostile(sel)?2*(d-1):0)))
 }
@@ -311,7 +322,12 @@ $('turn').innerHTML='<b>TURN '+String(s.t).padStart(3,'0')+'</b>　'+count+'/7'
 $('nodes').innerHTML=pos.map(([x,y,d],j)=>{
 let col=s.level[j]?'#5df5ce':hostile(j)?'#ff7485':'#ffc477'
 return '<button onclick="focusWorld('+j+')" class="planet '+(incoming(j).length?'alert ':'')+(i===j?'active':'')+'" style="left:'+x+'%;top:'+y+'%;--d:min('+d+'px,'+d*.17+'vw);--c:'+colors[j]+'77"><img src="'+art[j]+'"><span><i style="color:'+col+'">●</i> '+names[j]+'<small>'+(s.level[j]?'⚔ '+defense(j):'⚔ '+s.power[j])+'</small></span></button>'}).join('')
-function action(k,title,off=false){return '<button onclick="buy('+k+')" '+(off||s.over||costs[k].some((v,j)=>v>s.r[j])?'disabled':'')+'>'+title+'<small>'+costs[k].map((v,j)=>v?v+'MCF'[j]:'').join(' ')+'</small></button>'}
+function action(k,title,off=false){
+ const reason=off||s.over?'':shortage(costs[k])
+ const price=costs[k].map((v,j)=>v?v+'MCF'[j]:'').join(' ')
+ return `<button onclick="buy(${k})" ${off||s.over||reason?'disabled':''} class="${reason?'blocked':''}">${title}<small>${price}</small>${reason?'<span class="shortfall">'+reason+'</span>':''}</button>`
+}
+
 let g=s.base[i],sources=names.flatMap((n,j)=>j!==i&&s.level[j]&&power(s.base[j])?[j]:[]).sort((a,b)=>eta(a,i)-eta(b,i))
 let orders=sources.length?`<section>Send fleet <small>TO ${names[i].toUpperCase()}</small></section>
 <select id="origin" aria-label="Launch world" onchange="plan(true)">${sources.map(a=>'<option value="'+a+'">From '+names[a]+' · '+power(s.base[a])+' power · '+eta(a,i)+(eta(a,i)===1?' turn':' turns')+'</option>').join('')}</select>
