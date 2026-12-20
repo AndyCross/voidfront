@@ -94,17 +94,25 @@ aside button.blocked:disabled{opacity:1;background:#121e30;color:#b4c1d4;border-
 .shortfall{display:block;clear:both;color:#ffba92;font:500 12px/1.4 system-ui;padding-top:4px}
 @media(max-height:650px){aside button.blocked{padding-block:7px}}
 .spoils{clear:both;background:#103336;border-left:3px solid #59e8cb;border-radius:6px;padding:9px 12px;margin-bottom:12px;font-size:13px;line-height:1.5}.spoils div{margin-top:4px}
+.project{border:1px solid #293e54;background:#101b2c;border-radius:13px;padding:13px;margin:10px 0}
+.project strong{font-size:16px;letter-spacing:0}.project p{margin:6px 0;color:#c2d0e0;font-size:13px}.project button{width:100%;color:#72efda}.project button:disabled{opacity:.7}
+.branch{margin-left:16px;border-left:2px solid #4e9e99}
+#sheet .panel label input{min-height:30px;margin:0}
+#sheet .panel label{display:block}
+#sheet .panel label[hidden]{display:none}
+#sheet .panel section b{text-align:right}
+#sheet .panel button small{font-size:11px}
 </style>
 <header><div class="row"><strong><em>◢◤</em> VOIDFRONT</strong><small id="turn"></small><button id="help" aria-label="Field guide" onclick="guide.showModal()">?</button></div><div id="resources"></div></header>
 <main>
 <div id="map" class="view"><canvas></canvas><div id="sky"></div><button id="result" hidden onclick="showBattle(0)"></button><svg id="paths"></svg><div id="nodes"></div><div class="legend"><b>●</b> Controlled　　 <span style="color:#ffc477">●</span> Neutral　　 <span style="color:#ff7787">●</span> Hostile</div></div><div class="view" hidden><h2>Worlds</h2><div id="worlds"></div></div>
 <div class="view" hidden><h2>Fleet radar</h2><div id="radar"></div><p>Enemy fleets appear when they enter the target’s radar range. Upgrade radar on each world for earlier warnings.</p></div>
 <div class="view" hidden><div class="row"><h2>Sector news</h2><button id="filter" onclick="news(!historyOnly)"></button></div><div id="log"></div></div>
-</main>
+<div class="view" id="lab" hidden></div></main>
 <div id="bar"><button id="status"></button><button id="end" class="go" onclick="advance()">End turn　»</button></div>
 <nav id="dock"></nav>
 <dialog id="sheet"><button id="close" aria-label="Close" onclick="sheet.close()">×</button><aside></aside></dialog>
-<dialog id="guide"><button onclick="guide.close();resetGame()">New campaign</button><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Capture a world to take command of its outbound raids. They keep their destination, arrival turn and full power. Captures resolve before raids on the same turn. Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
+<dialog id="guide"><button onclick="guide.close();resetGame()">New campaign</button><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Capture a world to take command of its outbound raids. They keep their destination, arrival turn and full power. Captures resolve before raids on the same turn. Open Tech to research ships and economic upgrades. Corvettes strip up to 12 shield power each before combat and cannot damage anything else. Excess damage is discarded. A corvette-only strike can strip shields but always loses its ships. They survive successful assaults only. Rivals skirmish every five turns while at least two remain. Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
 <dialog id="report"></dialog><script>
 const $=id=>document.getElementById(id), names=['Aster','Cinder','Nereid','Vesper','Talos','Iona','Drake'],pos=[[43,46,94],[16,23,59],[19,71,68],[58,16,52],[81,36,81],[53,76,61],[84,74,54]],colors=['#309aff','#e47b40','#49b7ae','#a87be0','#ca5140','#e6ad61','#819ccb'],types=['Metal','Crystal','Fuel'],income=[[120,80,45],[100,20,10],[30,70,20],[20,40,55],[95,50,25],[60,20,40],[40,75,35]]
 let seed=165,rand=()=> (seed=seed*16807%2147483647)/2147483647,noiseTable=Array.from({length:65536},rand)
@@ -130,8 +138,55 @@ return c.toDataURL()}
 texture(-1)
 const art=names.map((_,i)=>texture(i)),fresh=()=>({t:1,r:[1200,800,450],level:[1,0,0,0,0,0,0],power:[0,10,14,24,48,18,36],f:8,c:1,s:0,used:false,log:['Tap a world to give orders.']})
 let state=JSON.parse(localStorage.voidfront||'null')||fresh(),sel=0
+const tech=[
+ ['Ion weapons',1,[],[160,100,25],'Unlock shield corvettes. Each deals 6 × 2 damage only to shields. Lost on failed assaults.'],
+ ['Heavy hulls',4,[],[320,220,60],'Unlock the capital ship research branch.'],
+ ['Battleships',8,[1],[550,350,120],'Unlock battleships with 20 power each.'],
+ ['Dreadnoughts',16,[0,2],[1000,650,300],'Combine ion weapons and capital hulls for 48 power per ship.'],
+ ['Refining',1,[],[250,160,30],'Gain 25% more metal from all worlds.'],
+ ['Fusion plants',6,[4],[400,260,80],'Gain 50% more fuel from all worlds.']
+]
+const hulls=[['v','Corvettes',0,5],['b','Battleships',2,6],['d','Dreadnoughts',3,7]]
+const extra=g=>hulls.map(([key,name])=>g[key]?' · '+g[key]+' '+name.toLowerCase():'').join('')
+function lock(k){
+ const [,turn,parents,price]=tech[k]
+ const needs=parents.filter(j=>!state.tech[j]).map(j=>tech[j][0])
+ if(state.t<turn)needs.push('turn '+turn)
+ return needs.length?'Requires '+needs.join(' + '):shortage(price)
+}
+function research(k){
+ if(state.over||state.tech[k]||lock(k))return
+ state.tech[k]=true
+ state.r=state.r.map((v,j)=>v-tech[k][3][j])
+ report(0,tech[k][0]+' researched across all worlds')
+ render()
+}
+function lab(){
+ $('lab').innerHTML='<h2>Research</h2><p>Spend once to unlock technology across all worlds.</p>'+[0,1,2,3,4,5].map(k=>{
+ const [name,turn,parents,price,desc]=tech[k],done=state.tech[k],reason=lock(k)
+ return `${k===0?'<label>FLEET ENGINEERING</label>':k===4?'<label>ECONOMY</label>':''}
+ <div class="project ${parents.length?'branch':''}"><div class="row"><strong>${name}</strong><b>${done?'✓ Ready':'T'+turn}</b></div>
+ ${parents.length?'<small>↳ '+parents.map(j=>tech[j][0]).join(' + ')+'</small>':''}
+ <p>${desc}</p>${done?'':`<button onclick="research(${k})" ${reason||state.over?'disabled':''}>Research　${price[0]}M · ${price[1]}C · ${price[2]}F</button>${reason?'<div class="shortfall">'+reason+'</div>':''}`}</div>`
+ }).join('')
+}
+const traits={3:'Vesper hunts the weakest defense.',4:'Talos targets Aster and rebuilds shields every 4 turns.',6:'Drake raids the richest mines.'}
+const rivalPower=i=>state.power[i]+state.walls[i]
+function rivalry(){
+ const s=state,active=[3,4,6].filter(i=>!s.level[i])
+ if(active.length<2||s.t%5!==3)return
+ const from=active[Math.floor(s.t/5)%active.length]
+ const score=i=>from===3?rivalPower(i):from===4?-rivalPower(i):-income[i][0]
+ const to=active.filter(i=>i!==from).sort((a,b)=>score(a)-score(b))[0]
+ const strike=Math.min(s.power[from]-1,Math.ceil(s.power[from]/4))
+ if(strike<=0)return
+ s.power[from]-=strike
+ const absorbed=Math.min(strike,s.walls[to]),damage=Math.min(s.power[to]-1,strike-absorbed)
+ s.walls[to]-=absorbed;s.power[to]-=damage
+ report(to,names[from]+' attacked '+names[to]+' • '+absorbed+' shields and '+damage+' garrison power lost. '+names[from]+' lost '+strike+' power.')
+}
 const hostile=i=>[3,4,6].includes(i)
-const power=g=>2*g.f+7*g.c
+const power=g=>2*g.f+7*g.c+20*(g.b||0)+48*(g.d||0)
 const eta=(a,b)=>Math.ceil(Math.hypot(pos[a][0]-pos[b][0],pos[a][1]-pos[b][1])/39)
 const defense=i=>power(state.base[i])+6*state.base[i].shield
 const report=(i,msg,danger=false)=>state.log.unshift({i,msg,danger,t:state.t})
@@ -166,6 +221,8 @@ function surrender(routes){
  }
 }
 function init(){
+ state.tech??={}
+ state.walls??=names.map((_,i)=>state.level[i]?0:({3:6,4:24,6:12}[i]||0))
  let s=state
  if(s.base){
   recoverSurrenders()
@@ -191,7 +248,7 @@ function scan(){
 function launchRaid(){
  let s=state,targets=s.level.flatMap((l,i)=>l?[i]:[]),sources=[3,4,6].filter(i=>!s.level[i])
  if(!sources.length)return
- let from=sources[s.wave%sources.length],to=targets[s.wave%targets.length]
+ let from=sources[s.wave%sources.length],to=targets.sort((a,b)=>from===3?defense(a)-defense(b):from===4?a-b:s.level[b]*income[b][0]-s.level[a]*income[a][0])[0]
  s.routes.push({from,to,start:s.t,at:s.t+2+eta(from,to),enemy:18+s.wave*5,seen:false})
  s.wave++
  scan()
@@ -199,7 +256,9 @@ function launchRaid(){
 function losses(g,n){
  while(n>0&&power(g)){
   if(g.f&&(n<7||!g.c)){g.f--;n-=2}
-  else{g.c--;n-=7}
+  else if(g.c){g.c--;n-=7}
+  else if(g.b){g.b--;n-=20}
+  else{g.d--;n-=48}
  }
 }
 function arrive(r){
@@ -208,10 +267,12 @@ function arrive(r){
  const force=raid?s.base[i]:r
  s.battleId=(s.battleId||0)+1
  const battle={id:s.battleId,i,raid,from:r.from,start:r.start,t:s.t,f:force.f,c:force.c,
-  shield:raid?force.shield*6:0,enemy:r.enemy||s.power[i]}
+  v:force.v||0,b:force.b||0,d:force.d||0,
+  wall:raid?0:s.walls[i],breach:raid?0:Math.min(s.walls[i],12*(force.v||0)),
+  shield:raid?force.shield*6:0,enemy:r.enemy||rivalPower(i)}
  resolveArrival(r)
  const g=s.base[i]
- Object.assign(battle,{win:!!s.level[i],leftF:g.f,leftC:g.c,remaining:s.power[i]})
+ Object.assign(battle,{win:!!s.level[i],leftF:g.f,leftC:g.c,leftv:g.v||0,leftb:g.b||0,leftd:g.d||0,remaining:rivalPower(i)})
  s.battles=[battle,...(s.battles||[])].slice(0,60)
  s.log[0].battle=battle
 }
@@ -220,7 +281,7 @@ function captureLabel(b){
  return b.captured.length===1?'Fleet captured in transit':b.captured.length+' fleets captured in transit'
 }
 function battleCard(b,j){
- return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost${b.captured?.length?'<br><em>'+captureLabel(b)+'</em>':''}</div><b>›</b></button>`
+ return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost${hulls.some(([key])=>b[key])?'<br>Other ships lost · '+hulls.reduce((v,[key])=>v+(b[key]||0)-(b['left'+key]||0),0):''}${b.captured?.length?'<br><em>'+captureLabel(b)+'</em>':''}</div><b>›</b></button>`
 }
 let historyOnly=false
 function news(filter=historyOnly){
@@ -239,20 +300,21 @@ function news(filter=historyOnly){
  if(latest)$('result').textContent=outcome(latest)+' · Report ›'
 }
 function showBattle(j){
- const b=state.battles[j],own=power(b)+b.shield,left=2*b.leftF+7*b.leftC
+ const b=state.battles[j],own=power(b)+b.shield,left=2*b.leftF+7*b.leftC+20*(b.leftb||0)+48*(b.leftd||0)
  const max=Math.max(own,b.enemy)
  const line=(title,n,our)=>`<div class="row">${title}<b class="${our?'':'warn'}">${n}</b></div><div class="track"><div style="width:${100*n/max}%;background:${our?'#59e8cb':'#ff8687'}"></div></div>`
  const row=(name,start,end)=>`<tr><td>${name}</td><td>${start}</td><td class="warn">${start-end}</td><td>${end}</td></tr>`
  $('report').innerHTML=`<div class="row"><small>T${b.t}　/　${b.raid?'DEFENSE':'ASSAULT'}</small><button aria-label="Close report" onclick="$('report').close()">✕</button></div>
  <img src="${art[b.i]}" alt=""><h2 class="${b.win?'':'warn'}">${outcome(b)}</h2>
  <small>${names[b.from]} → ${names[b.i]} · T${b.start}–T${b.t}</small>
- <p>${b.raid?(b.win?'Your defenses stopped the raid.':'The raid broke through by '+(b.enemy-own)+' power.'):(b.win?'Your fleet overcame the garrison.':'You needed '+(b.enemy-own+1)+' more power to break through.')}</p>
+ <p>${b.raid?(b.win?'Your defenses stopped the raid.':'The raid broke through by '+(b.enemy-own)+' power.'):(b.win?'Your fleet overcame the garrison.':'You needed '+(b.enemy-(b.breach||0)-own+1)+' more power to break through.')}</p>
  ${b.captured?.length?`<div class="spoils"><b>${captureLabel(b)}</b>${b.captured.map(r=>`<div>${names[b.i]} → ${names[r.to]} · T${r.at} · +${power(r)} power<br>${r.f} fighter${r.f===1?'':'s'} · ${r.c} cruiser${r.c===1?'':'s'}</div>`).join('')}</div>`:''}
  ${line(b.raid?'Your defense':'Your strike fleet',own,true)}
- ${line(b.raid?'Enemy raid':'Enemy defense',b.enemy,false)}
+ ${line(b.raid?'Enemy raid':'Defense after breach',b.enemy-(b.breach||0),false)}
+ ${b.wall?'<small>Corvettes stripped '+b.breach+' of '+b.wall+' shield power.</small>':''}
  ${b.raid?'<small>Shields absorbed '+Math.min(b.shield,b.enemy)+' of '+b.enemy+' power.</small>':''}
  <table><thead><tr><th>Forces</th><th>Start</th><th>Lost</th><th>Left</th></tr></thead>
- <tbody>${row('Fighters',b.f,b.leftF)}${row('Cruisers',b.c,b.leftC)}${row('Enemy power',b.enemy,b.remaining)}</tbody></table>
+ <tbody>${row('Fighters',b.f,b.leftF)}${row('Cruisers',b.c,b.leftC)}${hulls.map(([key,name])=>b[key]?row(name,b[key],b['left'+key]):'').join('')}${row('Enemy power',b.enemy,b.remaining)}</tbody></table>
  <p>${b.win?left+' fleet power remained on '+names[b.i]+'.':b.remaining+' enemy power remained on '+names[b.i]+'.'}</p>
  <button class="go" onclick="$('report').close();focusWorld(${b.i})">View ${names[b.i]}　›</button>`
  $('report').showModal()
@@ -275,16 +337,18 @@ function resolveArrival(r){
   return
  }
  if(!s.level[i]){
-  if(power(r)<=s.power[i]){
-   s.power[i]=Math.max(1,s.power[i]-Math.floor(power(r)/2))
-   report(i,name+' assault failed • fleet lost • '+s.power[i]+' defense left',true)
+  s.walls[i]=Math.max(0,s.walls[i]-12*(r.v||0))
+  if(power(r)<=rivalPower(i)){
+   s.power[i]=Math.max(1,s.power[i]-Math.floor(Math.max(0,power(r)-s.walls[i])/2))
+   report(i,name+' assault failed • fleet lost • '+rivalPower(i)+' defense left',true)
    return
   }
-  losses(r,Math.ceil(s.power[i]/2))
+  losses(r,Math.ceil(rivalPower(i)/2));s.walls[i]=0
   s.level[i]=1;s.power[i]=0
   report(i,name+' captured • '+power(r)+' power stationed')
  }else report(i,name+' reinforced • +'+power(r)+' power')
  g.f+=r.f;g.c+=r.c
+ for(const [key] of hulls)g[key]=(g[key]||0)+(r[key]||0)
 }
 function advance(){
  let s=state
@@ -301,27 +365,33 @@ function advance(){
  if(!s.over&&s.level.every(Boolean)&&!s.routes.some(r=>r.enemy))s.over='Victory · Sector secured'
  if(!s.over){
   s.power=s.power.map((p,i)=>p&&hostile(i)?p+2:p)
+  if(!s.level[4]&&s.t%4===0)s.walls[4]=Math.min(36,s.walls[4]+6)
+  rivalry()
   if(s.t%4===1)launchRaid()
   scan()
  }
  render();tab(0)
 }
-function yieldFor(k){return state.level.reduce((v,l,i)=>v+l*income[i][k],0)}
+function yieldFor(k){
+ const factor=k===0&&state.tech[4]?1.25:k===2&&state.tech[5]?1.5:1
+ return Math.floor(state.level.reduce((v,l,i)=>v+l*income[i][k],0)*factor)
+}
 const launchFuel=35
 function shortage(cost){
  const missing=cost.flatMap((amount,i)=>amount>state.r[i]?[amount-state.r[i]+' '+types[i].toLowerCase()]:[])
  return missing.length?'Short by '+missing.join(', '):''
 }
-const costs=[[100,40,0],[260,160,40],[220,180,0],[300,200,50],[90,100,15]]
+const costs=[[100,40,0],[260,160,40],[220,180,0],[300,200,50],[90,100,15],[130,80,25],[620,340,120],[1350,760,320]]
 function buy(k){
  let s=state,i=sel,g=s.base[i]
  s.r=s.r.map((v,j)=>v-costs[k][j])
+ if(k>=5){const key=hulls[k-5][0];g[key]=(g[key]||0)+1}
  if(k===0)g.f++
  if(k===1)g.c++
  if(k===2)g.shield++
  if(k===3)s.level[i]++
  if(k===4)g.radar++
- report(i,names[i]+' • '+['Fighter ready','Cruiser ready','Shields +6','Mines upgraded','Radar range +1'][k])
+ report(i,names[i]+' • '+['Fighter ready','Cruiser ready','Shields +6','Mines upgraded','Radar range +1','Shield corvette ready','Battleship ready','Dreadnought ready'][k])
  scan();render()
 }
 function focusWorld(i){
@@ -331,63 +401,69 @@ function focusWorld(i){
 function dispatch(){
  let from=+$('origin').value,g=state.base[from],f=+$('fighters').value,c=+$('cruisers').value
  let at=state.t+eta(from,sel)
- state.routes.push({from,to:sel,f,c,start:state.t,at})
+ const route={from,to:sel,f,c,start:state.t,at}
+ for(const [key] of hulls){route[key]=+$(key).value;g[key]=(g[key]||0)-route[key]}
+ state.routes.push(route)
  state.r[2]-=launchFuel;g.f-=f;g.c-=c
- report(sel,names[from]+' → '+names[sel]+' • '+(2*f+7*c)+' power due T'+at)
+ report(sel,names[from]+' → '+names[sel]+' • '+power(route)+' power'+(route.v?' · '+route.v+' corvettes':'')+' due T'+at)
  render();tab(0)
 }
 function plan(reset){
  if(!$('origin'))return
  let a=+$('origin').value,g=state.base[a],d=eta(a,sel)
- for(let [id,max] of [['fighters',g.f],['cruisers',g.c]]){
-  let el=$(id);el.max=max;if(reset)el.value=max
+ for(let [id,max] of [['fighters',g.f],['cruisers',g.c],...hulls.map(([key])=>[key,g[key]||0])]){
+  let el=$(id);el.parentElement.hidden=!max;el.max=max;if(reset)el.value=max
   el.disabled=!max;$(id+'N').textContent=el.value+'/'+max
  }
- let n=2*$('fighters').value+7*$('cruisers').value
- const reason=[n?'':'Select ships',shortage([0,0,launchFuel])].filter(Boolean).join(' · ')
+ let n=2*$('fighters').value+7*$('cruisers').value+20*$('b').value+48*$('d').value
+ const reason=[n||(+$('v').value&&(state.level[sel]||state.walls[sel]))?'':+$('v').value?'No shields · select combat ships':'Select ships',shortage([0,0,launchFuel])].filter(Boolean).join(' · ')
  $('send').disabled=!!reason
  $('send').classList.toggle('blocked',!!reason)
  $('send').textContent=(state.level[sel]?'Reinforce':'Invade')+' • '+n+' power • '+launchFuel+' fuel'
  if(reason)$('send').insertAdjacentHTML('beforeend','<span class="shortfall">'+reason+'</span>')
  let threat=incoming(sel)[0]
- $('forecast').textContent='Arrival T'+(state.t+d)+' · '+d+' turn'+(d===1?'':'s')+(threat?(threat.at<state.t+d?' • Too late for raid':' • Before combat'):state.level[sel]?'':' • Expected defense '+(state.power[sel]+(hostile(sel)?2*(d-1):0)))
+ let projected=state.walls[sel]
+ if(sel===4)for(let t=state.t+1;t<state.t+d;t++)if(t%4===0)projected=Math.min(36,projected+6)
+ $('forecast').textContent='Arrival T'+(state.t+d)+' · '+d+' turn'+(d===1?'':'s')+(threat?(threat.at<state.t+d?' • Too late for raid':' • Before combat'):state.level[sel]?'':' • Est. defense '+(state.power[sel]+(hostile(sel)?2*(d-1):0)+Math.max(0,projected-12*$('v').value))+(+$('v').value?' after breach':''))
 }
 const incoming=i=>state.routes.filter(r=>r.to===i&&r.enemy&&r.seen).sort((a,b)=>a.at-b.at)
 function movements(){
  let s=state,visible=s.routes.filter(r=>!r.enemy||r.seen).sort((a,b)=>a.at-b.at)
  $('radar').innerHTML=(s.over?'<button onclick="resetGame()">'+s.over+' · Play again</button>':(!visible.some(r=>r.enemy)?'<div class="quiet">◎　No incoming fleets detected</div>':'')+visible.map(r=>{
  let n=r.at-s.t, reinforcements=visible.filter(x=>!x.enemy&&x.to===r.to&&x.at<=r.at).reduce((sum,x)=>sum+power(x),0)
- return '<button class="flight '+(r.enemy?'warn':'')+'" onclick="focusWorld('+r.to+')"><div>'+ (r.enemy?'INCOMING':r.surrendered?'SURRENDERED':'OUR FLEET')+' · T'+r.at+'<br><strong>'+names[r.from]+' → '+names[r.to]+'</strong><br>'+(r.enemy?r.enemy+' power vs '+(defense(r.to)+reinforcements)+' projected defense':r.f+' fighters · '+r.c+' cruisers · '+power(r)+' power')+'</div><div>'+n+' turn'+(n===1?'':'s')+'<br><b>'+(r.enemy?'Defend':'View')+' ›</b></div></button>'
+ return '<button class="flight '+(r.enemy?'warn':'')+'" onclick="focusWorld('+r.to+')"><div>'+ (r.enemy?'INCOMING':r.surrendered?'SURRENDERED':'OUR FLEET')+' · T'+r.at+'<br><strong>'+names[r.from]+' → '+names[r.to]+'</strong><br>'+(r.enemy?r.enemy+' power vs '+(defense(r.to)+reinforcements)+' projected defense':r.f+' fighters · '+r.c+' cruisers'+extra(r)+' · '+power(r)+' power')+'</div><div>'+n+' turn'+(n===1?'':'s')+'<br><b>'+(r.enemy?'Defend':'View')+' ›</b></div></button>'
  }).join(''))
  news()
 }
 function resetGame(){if(confirm('Replace this campaign?')){state=fresh();sel=0;mode=0;render();tab(0)}}
 function render(){
-init();let s=state,i=sel,l=s.level[i],count=s.level.filter(Boolean).length
+init();lab();let s=state,i=sel,l=s.level[i],count=s.level.filter(Boolean).length
 s.log=s.log.slice(0,60);localStorage.voidfront=JSON.stringify(s)
 $('resources').innerHTML=s.r.map((v,k)=>'<div class="res"><i style="color:'+['#efac68','#80d6ff','#ba95ff'][k]+'">'+['⬢','◆','◕'][k]+'</i>'+v.toLocaleString()+' <small>'+types[k]+' <b>+'+yieldFor(k)+'</b></small></div>').join('')
 $('turn').innerHTML='<b>TURN '+String(s.t).padStart(3,'0')+'</b>　'+count+'/7'
 $('nodes').innerHTML=pos.map(([x,y,d],j)=>{
 let col=s.level[j]?'#5df5ce':hostile(j)?'#ff7485':'#ffc477'
-return '<button onclick="focusWorld('+j+')" class="planet '+(incoming(j).length?'alert ':'')+(i===j?'active':'')+'" style="left:'+x+'%;top:'+y+'%;--d:min('+d+'px,'+d*.17+'vw);--c:'+colors[j]+'77"><img src="'+art[j]+'"><span><i style="color:'+col+'">●</i> '+names[j]+'<small>'+(s.level[j]?'⚔ '+defense(j):'⚔ '+s.power[j])+'</small></span></button>'}).join('')
+return '<button onclick="focusWorld('+j+')" class="planet '+(incoming(j).length?'alert ':'')+(i===j?'active':'')+'" style="left:'+x+'%;top:'+y+'%;--d:min('+d+'px,'+d*.17+'vw);--c:'+colors[j]+'77"><img src="'+art[j]+'"><span><i style="color:'+col+'">●</i> '+names[j]+'<small>'+(s.level[j]?'⚔ '+defense(j):'⚔ '+rivalPower(j))+'</small></span></button>'}).join('')
 function action(k,title,off=false){
  const reason=off||s.over?'':shortage(costs[k])
  const price=costs[k].map((v,j)=>v?v+'MCF'[j]:'').join(' ')
  return `<button onclick="buy(${k})" ${off||s.over||reason?'disabled':''} class="${reason?'blocked':''}">${title}<small>${price}</small>${reason?'<span class="shortfall">'+reason+'</span>':''}</button>`
 }
 
-let g=s.base[i],sources=names.flatMap((n,j)=>j!==i&&s.level[j]&&power(s.base[j])?[j]:[]).sort((a,b)=>eta(a,i)-eta(b,i))
+let g=s.base[i],sources=names.flatMap((n,j)=>j!==i&&s.level[j]&&(power(s.base[j])||s.base[j].v)?[j]:[]).sort((a,b)=>eta(a,i)-eta(b,i))
 let orders=sources.length?`<section>Send fleet <small>TO ${names[i].toUpperCase()}</small></section>
 <select id="origin" aria-label="Launch world" onchange="plan(true)">${sources.map(a=>'<option value="'+a+'">From '+names[a]+' · '+power(s.base[a])+' power · '+eta(a,i)+(eta(a,i)===1?' turn':' turns')+'</option>').join('')}</select>
 <label>Fighters <b id="fightersN"></b><input aria-label="Fighters" id="fighters" type="range" min="0" oninput="plan()"></label>
 <label>Cruisers <b id="cruisersN"></b><input aria-label="Cruisers" id="cruisers" type="range" min="0" oninput="plan()"></label>
+${hulls.map(([key,name])=>`<label>${name}<b id="${key}N"></b><input aria-label="${name}" id="${key}" type="range" min="0" oninput="plan()"></label>`).join('')}
 <div id="forecast"></div><button class="go" id="send" onclick="dispatch()"></button>`:'<p>Build ships on another controlled world to send a fleet here.</p>'
-document.querySelector('aside').innerHTML=`<div class="row"><div><label>${l?'CONTROLLED':hostile(i)?'HOSTILE':'NEUTRAL'}</label><h1>${names[i]}</h1>Defense · ${l?defense(i):s.power[i]}</div><img id="portrait" src="${art[i]}"></div>
+document.querySelector('aside').innerHTML=`<div class="row"><div><label>${l?'CONTROLLED':hostile(i)?'HOSTILE':'NEUTRAL'}</label><h1>${names[i]}</h1>Defense · ${l?defense(i):rivalPower(i)+' · '+s.walls[i]+' in shields'}</div><img id="portrait" src="${art[i]}"></div>
 ${incoming(i).map(r=>'<p class="warn">Incoming T'+r.at+' · '+r.enemy+' power from '+names[r.from]+'</p>').join('')}
+${!l&&traits[i]?'<p style="margin:6px 0">'+traits[i]+'</p>':''}
 <div class="stock">${s.r.map((v,k)=>types[k]+' '+v).join('　')}</div><div id="switch"><button onclick="panel(0)" ${l?'':'hidden'}>Shipyard</button><button onclick="panel(1)">World</button><button onclick="panel(2)">Send fleet</button></div>
 <div class="panel">
-<section>Local fleet <b>${g.f} fighters · ${g.c} cruisers</b></section>
-${action(0,'Fighter +2')}${action(1,'Cruiser +7')}${action(2,'Shield +6 ('+6*g.shield+')')}
+<section>Local fleet <b>${g.f} fighters · ${g.c} cruisers${extra(g)}</b></section>
+${action(0,'Fighter +2')}${action(1,'Cruiser +7')}${hulls.map(([key,name,k,id],j)=>s.tech[k]?action(id,['Corvette · 12 vs shields','Battleship +20','Dreadnought +48'][j]):'').join('')}${action(2,'Shield +6 ('+6*g.shield+')')}
 </div><div class="panel">
 ${l?`<section>Radar · Lv ${g.radar}<b>${g.radar+1} turn range</b></section>
 ${action(4,g.radar===4?'Radar maxed':g.radar?'Upgrade radar':'Build radar',g.radar===4)}
@@ -402,7 +478,8 @@ if(s.over)document.querySelector('aside').innerHTML='<h1>'+s.over+'</h1><p>Turn 
 }
 const views=document.querySelectorAll('.view')
 const icons=['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20 M16 8l-2 6-6 2 2-6z','M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16 M4 12C-7 24 30 8 20 7','M12 2l9 19-9-5-9 5z M12 16v-5','M3 4h18v16H3z M7 9h10M7 13h10M7 17h5']
-$('dock').innerHTML=['Sector','Worlds','Fleets','News'].map((title,j)=>`<button onclick="tab(${j})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[j]}"/></svg>${title}${j===2?'<span id="badge"></span>':''}</button>`).join('')
+icons.push('M8 3h8M10 3v7L4 20q0 1 1 1h14q1 0 1-1l-6-10V3M8 14h8')
+$('dock').innerHTML=['Sector','Worlds','Fleets','News','Tech'].map((title,j)=>`<button onclick="tab(${j})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[j]}"/></svg>${title}${j===2?'<span id="badge"></span>':''}</button>`).join('')
 function tab(j){
  $('sheet').close()
  views.forEach((v,k)=>{v.hidden=k!==j;$('dock').children[k].classList.toggle('on',j===k)})
@@ -422,7 +499,7 @@ function hud(){
  $('status').innerHTML=s.over?'<b>'+s.over+'</b><span>New campaign ›</span>':r?'<div class="warn">'+names[r.to]+' • Incoming T'+r.at+' ›</div><span>'+r.enemy+' power · '+defense(r.to)+' stationed</span>':'<b>Lyra Expanse　›</b><span></span>'
  if(!r&&!s.over)$('status').lastChild.textContent=s.log[0].msg
  $('status').onclick=s.over?resetGame:r?()=>focusWorld(r.to):()=>tab(3)
- $('worlds').innerHTML=names.map((n,j)=>`<button class="world" onclick="focusWorld(${j})"><img src="${art[j]}"><div>${n}<small>${s.level[j]?'Radar '+s.base[j].radar+' · Mines '+s.level[j]:hostile(j)?'Hostile':'Neutral'}</small></div><b>${incoming(j).length?'⚠ ':''}⚔ ${s.level[j]?defense(j):s.power[j]}　›</b></button>`).join('')
+ $('worlds').innerHTML=names.map((n,j)=>`<button class="world" onclick="focusWorld(${j})"><img src="${art[j]}"><div>${n}<small>${s.level[j]?'Radar '+s.base[j].radar+' · Mines '+s.level[j]:hostile(j)?'Hostile':'Neutral'}</small></div><b>${incoming(j).length?'⚠ ':''}⚔ ${s.level[j]?defense(j):rivalPower(j)}　›</b></button>`).join('')
  $('paths').innerHTML=flights.map(f=>{
  let [x,y]=pos[f.from],[u,v]=pos[f.to],color=f.enemy?'#ff8383':'#63f3d4'
  const progress=.25+.5*(s.t-f.start+.5)/(f.at-f.start)
