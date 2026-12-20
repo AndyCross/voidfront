@@ -93,6 +93,7 @@ header strong,#turn{white-space:nowrap}header strong{letter-spacing:2px;font-siz
 aside button.blocked:disabled{opacity:1;background:#121e30;color:#b4c1d4;border-color:#34445b}
 .shortfall{display:block;clear:both;color:#ffba92;font:500 12px/1.4 system-ui;padding-top:4px}
 @media(max-height:650px){aside button.blocked{padding-block:7px}}
+.spoils{clear:both;background:#103336;border-left:3px solid #59e8cb;border-radius:6px;padding:9px 12px;margin-bottom:12px;font-size:13px;line-height:1.5}.spoils div{margin-top:4px}
 </style>
 <header><div class="row"><strong><em>◢◤</em> VOIDFRONT</strong><small id="turn"></small><button id="help" aria-label="Field guide" onclick="guide.showModal()">?</button></div><div id="resources"></div></header>
 <main>
@@ -135,6 +136,21 @@ const eta=(a,b)=>Math.ceil(Math.hypot(pos[a][0]-pos[b][0],pos[a][1]-pos[b][1])/3
 const defense=i=>power(state.base[i])+6*state.base[i].shield
 const report=(i,msg,danger=false)=>state.log.unshift({i,msg,danger,t:state.t})
 // Raids store only power. Choose the largest cruiser count leaving an even fighter budget.
+function recordSurrender({from,to,at,f,c,start=0},turn){
+ const battle=state.battles?.find(b=>b.i===from&&b.win&&!b.raid&&b.t>=start&&b.t<=turn&&b.t<=at)
+ if(!battle)return
+ const fleets=battle.captured??=[]
+ if(!fleets.some(r=>r.to===to&&r.at===at&&r.f===f&&r.c===c))fleets.push({to,at,f,c})
+}
+function recoverSurrenders(){
+ if(state.surrenderHistory)return
+ for(const r of state.routes)if(r.surrendered)recordSurrender(r,state.t)
+ for(const e of state.log){
+  const m=/^(\w+) fleet surrendered • (\d+) fighters \+ (\d+) cruisers joining you at (\w+) T(\d+)$/.exec(e.msg)
+  if(m)recordSurrender({from:names.indexOf(m[1]),to:e.i,at:+m[5],f:+m[2],c:+m[3]},e.t)
+ }
+ state.surrenderHistory=true
+}
 function surrender(routes){
  for(const r of routes){
   if(!r.enemy||!state.level[r.from])continue
@@ -144,6 +160,7 @@ function surrender(routes){
   r.f=(total-7*r.c)/2
   delete r.enemy
   r.surrendered=true
+  recordSurrender(r,state.t)
   r.seen=true
   report(r.to,names[r.from]+' fleet surrendered • '+r.f+' fighters + '+r.c+' cruisers joining you at '+names[r.to]+' T'+r.at)
  }
@@ -151,6 +168,7 @@ function surrender(routes){
 function init(){
  let s=state
  if(s.base){
+  recoverSurrenders()
   if(!s.over){
    surrender(s.routes)
    if(s.level.every(Boolean))s.over='Victory · Sector secured'
@@ -198,8 +216,11 @@ function arrive(r){
  s.log[0].battle=battle
 }
 const outcome=b=>names[b.i]+(b.raid?(b.win?' held':' fell'):(b.win?' captured':' assault failed'))
+function captureLabel(b){
+ return b.captured.length===1?'Fleet captured in transit':b.captured.length+' fleets captured in transit'
+}
 function battleCard(b,j){
- return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost</div><b>›</b></button>`
+ return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost${b.captured?.length?'<br><em>'+captureLabel(b)+'</em>':''}</div><b>›</b></button>`
 }
 let historyOnly=false
 function news(filter=historyOnly){
@@ -226,6 +247,7 @@ function showBattle(j){
  <img src="${art[b.i]}" alt=""><h2 class="${b.win?'':'warn'}">${outcome(b)}</h2>
  <small>${names[b.from]} → ${names[b.i]} · T${b.start}–T${b.t}</small>
  <p>${b.raid?(b.win?'Your defenses stopped the raid.':'The raid broke through by '+(b.enemy-own)+' power.'):(b.win?'Your fleet overcame the garrison.':'You needed '+(b.enemy-own+1)+' more power to break through.')}</p>
+ ${b.captured?.length?`<div class="spoils"><b>${captureLabel(b)}</b>${b.captured.map(r=>`<div>${names[b.i]} → ${names[r.to]} · T${r.at} · +${power(r)} power<br>${r.f} fighter${r.f===1?'':'s'} · ${r.c} cruiser${r.c===1?'':'s'}</div>`).join('')}</div>`:''}
  ${line(b.raid?'Your defense':'Your strike fleet',own,true)}
  ${line(b.raid?'Enemy raid':'Enemy defense',b.enemy,false)}
  ${b.raid?'<small>Shields absorbed '+Math.min(b.shield,b.enemy)+' of '+b.enemy+' power.</small>':''}
