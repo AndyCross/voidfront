@@ -112,7 +112,7 @@ aside button.blocked:disabled{opacity:1;background:#121e30;color:#b4c1d4;border-
 <div id="bar"><button id="status"></button><button id="end" class="go" onclick="advance()">End turn　»</button></div>
 <nav id="dock"></nav>
 <dialog id="sheet"><button id="close" aria-label="Close" onclick="sheet.close()">×</button><aside></aside></dialog>
-<dialog id="guide"><button onclick="guide.close();resetGame()">New campaign</button><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Capture a world to take command of its outbound raids. They keep their destination, arrival turn and full power. Captures resolve before raids on the same turn. Open Tech to research ships and economic upgrades. Corvettes strip up to 12 shield power each before combat and cannot damage anything else. Excess damage is discarded. A corvette-only strike can strip shields but always loses its ships. They survive successful assaults only. Rivals skirmish every five turns while at least two remain. Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
+<dialog id="guide"><button onclick="guide.close();resetGame()">New campaign</button><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Capture a world to take command of its outbound raids. They keep their destination, arrival turn and full power. Captures resolve before raids on the same turn. Win a defense to salvage 22–28% of enemy shipbuilding costs automatically. Salvage robots improve recovery. Open Tech to research ships and economic upgrades. Corvettes strip up to 12 shield power each before combat and cannot damage anything else. Excess damage is discarded. A corvette-only strike can strip shields but always loses its ships. They survive successful assaults only. Rivals skirmish every five turns while at least two remain. Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
 <dialog id="report"></dialog><script>
 const $=id=>document.getElementById(id), names=['Aster','Cinder','Nereid','Vesper','Talos','Iona','Drake'],pos=[[43,46,94],[16,23,59],[19,71,68],[58,16,52],[81,36,81],[53,76,61],[84,74,54]],colors=['#309aff','#e47b40','#49b7ae','#a87be0','#ca5140','#e6ad61','#819ccb'],types=['Metal','Crystal','Fuel'],income=[[120,80,45],[100,20,10],[30,70,20],[20,40,55],[95,50,25],[60,20,40],[40,75,35]]
 let seed=165,rand=()=> (seed=seed*16807%2147483647)/2147483647,noiseTable=Array.from({length:65536},rand)
@@ -144,7 +144,9 @@ const tech=[
  ['Battleships',8,[1],[550,350,120],'Unlock battleships with 20 power each.'],
  ['Dreadnoughts',16,[0,2],[1000,650,300],'Combine ion weapons and capital hulls for 48 power per ship.'],
  ['Refining',1,[],[250,160,30],'Gain 25% more metal from all worlds.'],
- ['Fusion plants',6,[4],[400,260,80],'Gain 50% more fuel from all worlds.']
+ ['Fusion plants',6,[4],[400,260,80],'Gain 50% more fuel from all worlds.'],
+ ['Salvage robots',3,[],[180,150,30],'Recover 34–40% of attacking ship costs after a successful defense.'],
+ ['Autonomous salvage',10,[6],[400,320,90],'Recover 47–53% of attacking ship costs after a successful defense.']
 ]
 const hulls=[['v','Corvettes',0,5],['b','Battleships',2,6],['d','Dreadnoughts',3,7]]
 const extra=g=>hulls.map(([key,name])=>g[key]?' · '+g[key]+' '+name.toLowerCase():'').join('')
@@ -162,9 +164,9 @@ function research(k){
  render()
 }
 function lab(){
- $('lab').innerHTML='<h2>Research</h2><p>Spend once to unlock technology across all worlds.</p>'+[0,1,2,3,4,5].map(k=>{
+ $('lab').innerHTML='<h2>Research</h2><p>Spend once to unlock technology across all worlds.</p>'+tech.map((_,k)=>{
  const [name,turn,parents,price,desc]=tech[k],done=state.tech[k],reason=lock(k)
- return `${k===0?'<label>FLEET ENGINEERING</label>':k===4?'<label>ECONOMY</label>':''}
+ return `${k===0?'<label>FLEET ENGINEERING</label>':k===4?'<label>ECONOMY</label>':k===6?`<label>SALVAGE · ${salvageRate()-3}–${salvageRate()+3}% ACTIVE</label>`:''}
  <div class="project ${parents.length?'branch':''}"><div class="row"><strong>${name}</strong><b>${done?'✓ Ready':'T'+turn}</b></div>
  ${parents.length?'<small>↳ '+parents.map(j=>tech[j][0]).join(' + ')+'</small>':''}
  <p>${desc}</p>${done?'':`<button onclick="research(${k})" ${reason||state.over?'disabled':''}>Research　${price[0]}M · ${price[1]}C · ${price[2]}F</button>${reason?'<div class="shortfall">'+reason+'</div>':''}`}</div>`
@@ -206,13 +208,26 @@ function recoverSurrenders(){
  }
  state.surrenderHistory=true
 }
+function raidShips(total){
+ let c=Math.floor(total/7)
+ if((total-7*c)%2)c--
+ return {c,f:(total-7*c)/2}
+}
+function salvageRate(){return state.tech[7]?50:state.tech[6]?37:25}
+function salvage(total){
+ const {f,c}=raidShips(total)
+ const rate=salvageRate()+Math.floor(Math.random()*7)-3
+ const gains=costs[0].map((price,j)=>Math.floor((price*f+costs[1][j]*c)*rate/100))
+ state.r=state.r.map((amount,j)=>amount+gains[j])
+ return {rate,gains,f,c}
+}
+function lootText(loot){
+ return loot.gains.map((n,j)=>n?'+'+n+' '+types[j].toLowerCase():'').filter(Boolean).join(' · ')
+}
 function surrender(routes){
  for(const r of routes){
   if(!r.enemy||!state.level[r.from])continue
-  const total=r.enemy
-  r.c=Math.floor(total/7)
-  if((total-7*r.c)%2)r.c--
-  r.f=(total-7*r.c)/2
+  Object.assign(r,raidShips(r.enemy))
   delete r.enemy
   r.surrendered=true
   recordSurrender(r,state.t)
@@ -273,6 +288,10 @@ function arrive(r){
  resolveArrival(r)
  const g=s.base[i]
  Object.assign(battle,{win:!!s.level[i],leftF:g.f,leftC:g.c,leftv:g.v||0,leftb:g.b||0,leftd:g.d||0,remaining:rivalPower(i)})
+ if(raid&&battle.win){
+  battle.loot=salvage(battle.enemy)
+  s.log[0].msg+=' • Salvage '+lootText(battle.loot)
+ }
  s.battles=[battle,...(s.battles||[])].slice(0,60)
  s.log[0].battle=battle
 }
@@ -281,7 +300,7 @@ function captureLabel(b){
  return b.captured.length===1?'Fleet captured in transit':b.captured.length+' fleets captured in transit'
 }
 function battleCard(b,j){
- return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost${hulls.some(([key])=>b[key])?'<br>Other ships lost · '+hulls.reduce((v,[key])=>v+(b[key]||0)-(b['left'+key]||0),0):''}${b.captured?.length?'<br><em>'+captureLabel(b)+'</em>':''}</div><b>›</b></button>`
+ return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost${b.loot?'<br><em>'+lootText(b.loot)+'</em>':''}${hulls.some(([key])=>b[key])?'<br>Other ships lost · '+hulls.reduce((v,[key])=>v+(b[key]||0)-(b['left'+key]||0),0):''}${b.captured?.length?'<br><em>'+captureLabel(b)+'</em>':''}</div><b>›</b></button>`
 }
 let historyOnly=false
 function news(filter=historyOnly){
@@ -308,6 +327,7 @@ function showBattle(j){
  <img src="${art[b.i]}" alt=""><h2 class="${b.win?'':'warn'}">${outcome(b)}</h2>
  <small>${names[b.from]} → ${names[b.i]} · T${b.start}–T${b.t}</small>
  <p>${b.raid?(b.win?'Your defenses stopped the raid.':'The raid broke through by '+(b.enemy-own)+' power.'):(b.win?'Your fleet overcame the garrison.':'You needed '+(b.enemy-(b.breach||0)-own+1)+' more power to break through.')}</p>
+ ${b.loot?`<div class="spoils"><b>Salvage recovered · ${b.loot.rate}%</b><div>${lootText(b.loot)}</div><small>From ${b.loot.f} fighters and ${b.loot.c} cruisers</small></div>`:''}
  ${b.captured?.length?`<div class="spoils"><b>${captureLabel(b)}</b>${b.captured.map(r=>`<div>${names[b.i]} → ${names[r.to]} · T${r.at} · +${power(r)} power<br>${r.f} fighter${r.f===1?'':'s'} · ${r.c} cruiser${r.c===1?'':'s'}</div>`).join('')}</div>`:''}
  ${line(b.raid?'Your defense':'Your strike fleet',own,true)}
  ${line(b.raid?'Enemy raid':'Defense after breach',b.enemy-(b.breach||0),false)}
