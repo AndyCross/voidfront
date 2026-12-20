@@ -103,7 +103,7 @@ aside button.blocked:disabled{opacity:1;background:#121e30;color:#b4c1d4;border-
 <div id="bar"><button id="status"></button><button id="end" class="go" onclick="advance()">End turn　»</button></div>
 <nav id="dock"></nav>
 <dialog id="sheet"><button id="close" aria-label="Close" onclick="sheet.close()">×</button><aside></aside></dialog>
-<dialog id="guide"><button onclick="guide.close();resetGame()">New campaign</button><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
+<dialog id="guide"><button onclick="guide.close();resetGame()">New campaign</button><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Capture a world to take command of its outbound raids. They keep their destination, arrival turn and full power. Captures resolve before raids on the same turn. Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
 <dialog id="report"></dialog><script>
 const $=id=>document.getElementById(id), names=['Aster','Cinder','Nereid','Vesper','Talos','Iona','Drake'],pos=[[43,46,94],[16,23,59],[19,71,68],[58,16,52],[81,36,81],[53,76,61],[84,74,54]],colors=['#309aff','#e47b40','#49b7ae','#a87be0','#ca5140','#e6ad61','#819ccb'],types=['Metal','Crystal','Fuel'],income=[[120,80,45],[100,20,10],[30,70,20],[20,40,55],[95,50,25],[60,20,40],[40,75,35]]
 let seed=165,rand=()=> (seed=seed*16807%2147483647)/2147483647,noiseTable=Array.from({length:65536},rand)
@@ -134,9 +134,29 @@ const power=g=>2*g.f+7*g.c
 const eta=(a,b)=>Math.ceil(Math.hypot(pos[a][0]-pos[b][0],pos[a][1]-pos[b][1])/39)
 const defense=i=>power(state.base[i])+6*state.base[i].shield
 const report=(i,msg,danger=false)=>state.log.unshift({i,msg,danger,t:state.t})
+// Raids store only power. Choose the largest cruiser count leaving an even fighter budget.
+function surrender(routes){
+ for(const r of routes){
+  if(!r.enemy||!state.level[r.from])continue
+  const total=r.enemy
+  r.c=Math.floor(total/7)
+  if((total-7*r.c)%2)r.c--
+  r.f=(total-7*r.c)/2
+  delete r.enemy
+  r.surrendered=true
+  r.seen=true
+  report(r.to,names[r.from]+' fleet surrendered • '+r.f+' fighters + '+r.c+' cruisers joining you at '+names[r.to]+' T'+r.at)
+ }
+}
 function init(){
  let s=state
- if(s.base)return
+ if(s.base){
+  if(!s.over){
+   surrender(s.routes)
+   if(s.level.every(Boolean))s.over='Victory · Sector secured'
+  }
+  return
+ }
  s.base=names.map((_,i)=>({f:i?0:s.f,c:i?0:s.c,shield:i?0:s.s,radar:i?0:1}))
  s.routes=[]
  s.wave=0
@@ -249,7 +269,13 @@ function advance(){
  s.r=s.r.map((v,k)=>v+yieldFor(k));s.t++
  let due=s.routes.filter(r=>r.at===s.t)
  s.routes=s.routes.filter(r=>r.at>s.t)
- due.sort((a,b)=>Number(!!a.enemy)-Number(!!b.enemy)).forEach(arrive)
+ const raids=due.filter(r=>r.enemy)
+ due.filter(r=>!r.enemy).forEach(arrive)
+ // Captures take effect before raids, even when both fleets land this turn.
+ surrender(s.routes)
+ surrender(raids)
+ raids.filter(r=>!r.enemy).forEach(arrive)
+ raids.filter(r=>r.enemy).forEach(arrive)
  if(!s.over&&s.level.every(Boolean)&&!s.routes.some(r=>r.enemy))s.over='Victory · Sector secured'
  if(!s.over){
   s.power=s.power.map((p,i)=>p&&hostile(i)?p+2:p)
@@ -309,7 +335,7 @@ function movements(){
  let s=state,visible=s.routes.filter(r=>!r.enemy||r.seen).sort((a,b)=>a.at-b.at)
  $('radar').innerHTML=(s.over?'<button onclick="resetGame()">'+s.over+' · Play again</button>':(!visible.some(r=>r.enemy)?'<div class="quiet">◎　No incoming fleets detected</div>':'')+visible.map(r=>{
  let n=r.at-s.t, reinforcements=visible.filter(x=>!x.enemy&&x.to===r.to&&x.at<=r.at).reduce((sum,x)=>sum+power(x),0)
- return '<button class="flight '+(r.enemy?'warn':'')+'" onclick="focusWorld('+r.to+')"><div>'+ (r.enemy?'INCOMING':'OUR FLEET')+' · T'+r.at+'<br><strong>'+names[r.from]+' → '+names[r.to]+'</strong><br>'+(r.enemy?r.enemy+' power vs '+(defense(r.to)+reinforcements)+' projected defense':r.f+' fighters · '+r.c+' cruisers · '+power(r)+' power')+'</div><div>'+n+' turn'+(n===1?'':'s')+'<br><b>'+(r.enemy?'Defend':'View')+' ›</b></div></button>'
+ return '<button class="flight '+(r.enemy?'warn':'')+'" onclick="focusWorld('+r.to+')"><div>'+ (r.enemy?'INCOMING':r.surrendered?'SURRENDERED':'OUR FLEET')+' · T'+r.at+'<br><strong>'+names[r.from]+' → '+names[r.to]+'</strong><br>'+(r.enemy?r.enemy+' power vs '+(defense(r.to)+reinforcements)+' projected defense':r.f+' fighters · '+r.c+' cruisers · '+power(r)+' power')+'</div><div>'+n+' turn'+(n===1?'':'s')+'<br><b>'+(r.enemy?'Defend':'View')+' ›</b></div></button>'
  }).join(''))
  news()
 }
