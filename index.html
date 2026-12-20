@@ -1,15 +1,70 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voidfront</title>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090f1c"><meta name="apple-mobile-web-app-capable" content="yes"><title>Voidfront</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#070c13;color:#edf5ff;font:14px Arial,sans-serif}header,footer,.row,nav,section{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:19px 4%;border-bottom:1px solid #243040;background:#0c131e}strong{letter-spacing:3px;font-size:19px}em,b{color:#57ebce;font-style:normal}small,footer,nav,label{font:12px monospace;color:#99adc4;letter-spacing:1px}button{background:#142032;color:#def;border:1px solid #304155;border-radius:6px;padding:12px 16px;font-weight:bold;cursor:pointer}button:hover{border-color:aquamarine;filter:brightness(1.2)}button:disabled{opacity:.45;cursor:default}.go{background:#64efd3;color:#052420;border:none;padding:14px 23px}main{width:92%;max-width:1500px;margin:auto}nav{padding:24px 0}article{display:grid;grid-template-columns:1fr 335px;gap:18px}aside,#map,summary{border:1px solid #253446;border-radius:12px;background:#0e1622;overflow:hidden}#map{position:relative;height:clamp(530px,62vh,800px);background:#040812}canvas{width:100%;height:100%}.planet{position:absolute;transform:translate(-50%,-50%);padding:0;background:none;border:none;width:var(--d);height:var(--d);border-radius:50%;box-shadow:0 0 25px var(--c)}.planet img{width:100%;border-radius:100%}.active{outline:1px solid #6fffe4;outline-offset:8px}.planet span{position:absolute;top:calc(100% + 15px);left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 4px black;font-size:14px}.planet small{display:block;margin-top:4px;color:#cad7ec}.legend{position:absolute;bottom:17px;left:20px;font:12px monospace;color:#bac7de}aside{padding:22px}h1{margin:7px 0;font-size:29px}section{border-top:1px solid #233042;margin-top:18px;padding-top:17px}p{color:#a4b5cb;line-height:1.55}aside button{width:100%;margin-top:10px;text-align:left}aside button small{float:right}summary{margin-top:18px;padding:18px 22px}summary div{margin-top:11px;color:#bfd0e3}footer{padding:16px 0}.res{font-size:17px;font-weight:bold}.res i{font-style:normal;margin-right:7px;font-size:22px}#portrait{width:75px}dialog{background:#101d2c;color:white;border:1px solid #37516e;border-radius:12px;max-width:min(440px,92vw)}dialog::backdrop{background:#000b}
 @media(max-width:900px){article{grid-template-columns:1fr}header{flex-wrap:wrap}strong{width:100%}.res{font-size:14px}.res small{display:block}nav{font-size:10px}.planet span{font-size:12px}.legend{font-size:10px}#map{height:510px}}
 #radar{display:grid;gap:7px;margin-bottom:10px}.flight,.news,#latest{width:100%;text-align:left;line-height:1.6;font-weight:400}.flight{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#a5e8df;border-left:3px solid #57ebce;background:#10242b}.flight strong{font-size:16px;letter-spacing:0;color:white}.flight div:last-child{text-align:right;font-size:15px}.warn{color:#ffaaa4}.flight.warn{background:#291923;border-color:#653341;border-left-color:#ff7981}.news,#latest{border:0;background:transparent;border-bottom:1px solid #263448;padding:11px 0}.quiet,#latest{color:#9eafc8}#latest{margin-bottom:12px;padding-top:2px}#log{max-height:340px;overflow:auto}select,input{width:100%;min-height:40px;accent-color:#57ebce}select{background:#142032;color:white;font-size:16px;margin:12px 0;border:1px solid #354860;border-radius:6px}aside{scroll-margin-top:12px}aside button{min-height:44px;padding:12px}aside button small{letter-spacing:0}aside label b{float:right}nav{padding:12px 0}#forecast{color:#ffc477}#map{height:clamp(410px,112vw,600px)}.planet.alert{outline:2px dashed #ff7979;outline-offset:6px}button{touch-action:manipulation}
 @media(max-width:900px){header{padding:10px 4%;gap:7px}header strong{width:50%;font-size:16px}#end{order:1;padding:13px}.res{order:2;flex:1 0 28%}.res small{letter-spacing:0}nav>span:first-child{display:none}nav button{padding:10px}aside{padding:16px}#map{height:clamp(410px,112vw,510px)}.planet span{top:calc(100% + 13px)}.legend{left:10px;bottom:10px}article{gap:12px}summary{padding:14px}footer{letter-spacing:0}}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh;display:flex;flex-direction:column;background:#060c16;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;transition:background .14s}button:active:not(:disabled){filter:brightness(1.45)}
+header{padding:calc(7px + env(safe-area-inset-top)) 16px 9px;display:block;background:#090f1c}
+header strong{font-size:15px;width:auto}#help{background:none;border:1px solid #415370;border-radius:50%;padding:0;width:32px;height:32px;color:#b7cbe0}
+#resources{display:flex;justify-content:space-between;margin-top:7px}
+.res{flex:auto;font:600 15px system-ui}.res+.res{border-left:1px solid #263348;padding-left:3vw}.res i{font-size:16px}.res small{display:block;font:11px system-ui;letter-spacing:0;margin-top:1px}
+main{position:relative;flex:1;min-height:0;width:100%;max-width:none}
+.view{height:100%;overflow:auto;padding:0 16px 16px;max-width:680px;margin:auto}
+[hidden]{display:none!important}
+#map{height:100%;width:100%;max-width:none;border:none;border-radius:0;padding:0;overflow:hidden}
+#map canvas{position:absolute;inset:0}
+#nodes,#paths{position:absolute;inset:3% 0 8%;width:100%;height:89%}
+#paths{pointer-events:none}
+.planet{width:min(var(--d),12dvh);height:min(var(--d),12dvh)}
+.planet span{font:600 13px system-ui;top:calc(100% + 10px)}
+.planet small{font:11px monospace;margin-top:2px}
+.legend{width:100%;text-align:center;left:0;bottom:8px;font:11px system-ui}
+#bar{display:flex;align-items:center;gap:8px;padding:9px 13px;border-top:1px solid #24344b;background:#0d1726}
+#status{padding:0;flex:1;min-width:0;background:none;border:none;text-align:left;font-size:13px}
+#status span{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#a7b8d1;margin-top:4px;font-size:12px}
+#end{border-radius:13px;padding:14px 17px;box-shadow:0 0 22px #5fffe51a}
+nav{padding:5px 5px calc(5px + env(safe-area-inset-bottom));background:#090f1c;gap:3px;border-top:1px solid #233045}
+nav button{position:relative;flex:1;background:none;border:none;color:#93a7c2;font:500 11px system-ui;padding:6px 0}
+nav svg{display:block;margin:0 auto 4px;width:23px;height:23px}
+nav button.on{color:#63f3d4;background:linear-gradient(#55efd917,transparent)}
+#badge{position:absolute;left:58%;top:1px;background:#ff8484;color:#140810;border-radius:10px;padding:1px 5px}
+.world{display:flex;align-items:center;text-align:left;width:100%;gap:15px;padding:10px 4px;background:none;border:none;border-bottom:1px solid #1b283c;font-size:16px}
+.world img{width:44px}.world small{display:block;margin-top:4px;letter-spacing:0}.world b{margin-left:auto}
+#log{max-height:none;overflow:visible}.news{font-size:14px;padding:16px 0}
+#sheet{padding:0;background:#0d1726;width:100%;max-width:470px;border:1px solid #35455c;border-radius:24px 24px 0 0;margin:auto auto 0;max-height:95dvh;padding-bottom:env(safe-area-inset-bottom)}
+#sheet::backdrop{background:#02061299;backdrop-filter:blur(4px)}
+aside{background:none;border:none;padding:14px 18px 18px}
+#portrait{width:60px;order:-1}aside .row{justify-content:flex-start}aside h1{font-size:23px;margin:0}
+#close{position:absolute;right:14px;top:15px;border-radius:50%;font-size:20px;padding:0;width:40px;height:40px}
+#switch{display:flex;background:#070e19;border-radius:11px;padding:4px;margin-top:13px}
+#switch button{margin:0;background:none;border:none;padding:8px 3px;text-align:center;color:#94a8c2;min-height:37px}
+#switch .on{background:#203449;color:#6bf2d5;border-radius:9px}
+aside section{border:0;padding:0;margin:15px 0 3px}aside button{border-radius:11px;background:#17273a;font-size:14px}
+aside button small{color:#b8c9dc}aside .warn{margin:8px 0}
+#send{text-align:center}#guide{max-height:85dvh}
+@media(max-height:670px){.legend{display:none}.planet span{font-size:11px;top:calc(100% + 6px)}#nodes,#paths{height:88%;top:0}.planet.active{outline-offset:4px}header{padding-top:4px}#resources{margin-top:2px}}
+@media(max-height:490px){#map{overflow:auto}#nodes,#paths{min-height:300px}#map canvas{min-height:355px}}
+@media(min-width:760px){body{max-width:1100px;margin:auto}header{display:flex;gap:40px}header .row{flex:1}#resources{flex:1}#sheet{margin:auto;border-radius:24px}.planet span{font-size:16px}.res+.res{padding-left:16px}}
+header strong,#turn{white-space:nowrap}header strong{letter-spacing:2px;font-size:14px}#turn{font-size:11px;letter-spacing:0}#help{flex:none}
+@media(max-width:365px){header{padding-inline:10px}header strong{font-size:12px;letter-spacing:1px}header .row{gap:5px}#turn{font-size:10px}}
+#map canvas{object-fit:fill}
+.stock{display:flex;justify-content:space-around;font:12px monospace;color:#adc4de;margin:12px 0 0}
+#sheet button:focus-visible{outline:2px solid #64efd3}
+@media(max-height:700px){.planet{width:min(var(--d),9dvh);height:min(var(--d),9dvh)}.planet span{font-size:11px}.planet small{font-size:10px}.legend{display:none}}
 </style>
-<header><strong><em>◢◤</em> VOIDFRONT</strong><div id="resources" style="display:contents"></div><button class="go" onclick="advance()" id="end">End turn　 ❯❯</button></header>
-<main><nav><span><b>✧</b>　SECTOR 01　 /　 LYRA EXPANSE</span><span id="turn"></span><button onclick="guide.showModal()">?　Field guide</button></nav><div id="radar"></div><button id="latest" onclick="document.querySelector('summary').scrollIntoView()"></button>
-<article><div id="map"><canvas></canvas><div id="nodes"></div><div class="legend"><b>●</b> Controlled　　 <span style="color:#ffc477">●</span> Neutral　　 <span style="color:#ff7787">●</span> Hostile</div></div><aside></aside></article>
-<summary><label>◫　SECTOR NEWS</label><div id="log"></div></summary><footer><span id="goal"></span><button onclick="resetGame()">New campaign</button></footer></main>
-<dialog id="guide"><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
+<header><div class="row"><strong><em>◢◤</em> VOIDFRONT</strong><small id="turn"></small><button id="help" aria-label="Field guide" onclick="guide.showModal()">?</button></div><div id="resources"></div></header>
+<main>
+<div id="map" class="view"><canvas></canvas><svg id="paths"></svg><div id="nodes"></div><div class="legend"><b>●</b> Controlled　　 <span style="color:#ffc477">●</span> Neutral　　 <span style="color:#ff7787">●</span> Hostile</div></div><div class="view" hidden><h2>Worlds</h2><div id="worlds"></div></div>
+<div class="view" hidden><h2>Fleet radar</h2><div id="radar"></div><p>Enemy fleets appear when they enter the target’s radar range. Upgrade radar on each world for earlier warnings.</p></div>
+<div class="view" hidden><h2>Sector news</h2><div id="log"></div></div>
+</main>
+<div id="bar"><button id="status"></button><button id="end" class="go" onclick="advance()">End turn　»</button></div>
+<nav id="dock"></nav>
+<dialog id="sheet"><button id="close" aria-label="Close" onclick="sheet.close()">×</button><aside></aside></dialog>
+<dialog id="guide"><button onclick="guide.close();resetGame()">New campaign</button><h2>Sector conquest</h2><p>Capture all seven worlds and defeat remaining raids. Losing Aster ends the campaign. Tap a planet or incoming alert to act.</p><p>Raids launch every four turns. Every world detects raids one turn out. Each radar level adds one turn of warning, up to five. Local shipbuilding and shields are immediate. Shields absorb six power each per raid.</p><p>Select a destination, choose a launch world and adjust both sliders. Ships leave immediately and stay at their destination. Keep defenders behind. Friendly ships land before raids on the same turn. If a colony falls en route, reinforcements attack it.</p><p>Exceed enemy defense to invade. Victory costs about half enemy strength. Failed attacks lose the fleet. Hostile worlds gain two defense after combat each turn. Mines add one base yield per level.</p><button onclick="guide.close()">Return to command</button></dialog>
 <script>
 const $=id=>document.getElementById(id), names=['Aster','Cinder','Nereid','Vesper','Talos','Iona','Drake'],pos=[[43,46,94],[16,23,59],[19,71,68],[58,16,52],[81,36,81],[53,76,61],[84,74,54]],colors=['#309aff','#e47b40','#49b7ae','#a87be0','#ca5140','#e6ad61','#819ccb'],types=['Metal','Crystal','Fuel'],income=[[120,80,45],[100,20,10],[30,70,20],[20,40,55],[95,50,25],[60,20,40],[40,75,35]]
 let seed=165,rand=()=> (seed=seed*16807%2147483647)/2147483647,noiseTable=Array.from({length:65536},rand)
@@ -33,7 +88,7 @@ g.strokeStyle='#94bdde66';g.setLineDash([5,7]);for(let [a,b] of [[0,1],[0,2],[0,
 let cv=document.querySelector('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(c,0,0)}
 return c.toDataURL()}
 texture(-1)
-const art=names.map((_,i)=>texture(i)),fresh=()=>({t:1,r:[1200,800,450],level:[1,0,0,0,0,0,0],power:[0,10,14,24,48,18,36],f:8,c:1,s:0,used:false,log:['Command established on Aster. Select a planet to begin.']})
+const art=names.map((_,i)=>texture(i)),fresh=()=>({t:1,r:[1200,800,450],level:[1,0,0,0,0,0,0],power:[0,10,14,24,48,18,36],f:8,c:1,s:0,used:false,log:['Tap a world to give orders.']})
 let state=JSON.parse(localStorage.voidfront||'null')||fresh(),sel=0
 const hostile=i=>[3,4,6].includes(i)
 const power=g=>2*g.f+7*g.c
@@ -110,7 +165,7 @@ function advance(){
   if(s.t%4===1)launchRaid()
   scan()
  }
- render();window.scrollTo(0,0)
+ render();tab(0)
 }
 function yieldFor(k){return state.level.reduce((v,l,i)=>v+l*income[i][k],0)}
 const costs=[[100,40,0],[260,160,40],[220,180,0],[300,200,50],[90,100,15]]
@@ -126,8 +181,8 @@ function buy(k){
  scan();render()
 }
 function focusWorld(i){
- sel=i;render()
- document.querySelector('aside').scrollIntoView({block:'start'})
+ sel=i;mode=state.level[i]?0:2;render()
+ $('sheet').showModal()
 }
 function dispatch(){
  let from=+$('origin').value,g=state.base[from],f=+$('fighters').value,c=+$('cruisers').value
@@ -135,7 +190,7 @@ function dispatch(){
  state.routes.push({from,to:sel,f,c,start:state.t,at})
  state.r[2]-=35;g.f-=f;g.c-=c
  report(sel,names[from]+' → '+names[sel]+' • '+(2*f+7*c)+' power due T'+at)
- render();window.scrollTo(0,0)
+ render();tab(0)
 }
 function plan(reset){
  if(!$('origin'))return
@@ -158,39 +213,69 @@ function movements(){
  return '<button class="flight '+(r.enemy?'warn':'')+'" onclick="focusWorld('+r.to+')"><div>'+ (r.enemy?'INCOMING':'OUR FLEET')+' · T'+r.at+'<br><strong>'+names[r.from]+' → '+names[r.to]+'</strong><br>'+(r.enemy?r.enemy+' power vs '+(defense(r.to)+reinforcements)+' projected defense':r.f+' fighters · '+r.c+' cruisers · '+power(r)+' power')+'</div><div>'+n+' turn'+(n===1?'':'s')+'<br><b>'+(r.enemy?'Defend':'View')+' ›</b></div></button>'
  }).join(''))
  $('log').innerHTML=s.log.map(e=>'<button class="news '+(e.danger?'warn':'')+'" onclick="focusWorld('+e.i+')">T'+e.t+'　'+e.msg+' ›</button>').join('')
- $('latest').textContent=s.log[0]?.msg+'　↓'
 }
-function resetGame(){if(confirm('Replace this campaign?')){state=fresh();sel=0;render();window.scrollTo(0,0)}}
+function resetGame(){if(confirm('Replace this campaign?')){state=fresh();sel=0;mode=0;render();tab(0)}}
 function render(){
 init();let s=state,i=sel,l=s.level[i],count=s.level.filter(Boolean).length
 s.log=s.log.slice(0,60);localStorage.voidfront=JSON.stringify(s)
 $('resources').innerHTML=s.r.map((v,k)=>'<div class="res"><i style="color:'+['#efac68','#80d6ff','#ba95ff'][k]+'">'+['⬢','◆','◕'][k]+'</i>'+v.toLocaleString()+' <small>'+types[k]+' <b>+'+yieldFor(k)+'</b></small></div>').join('')
-$('turn').innerHTML='<b>TURN '+String(s.t).padStart(3,'0')+'</b>　'+count+'/7 WORLDS'
+$('turn').innerHTML='<b>TURN '+String(s.t).padStart(3,'0')+'</b>　'+count+'/7'
 $('nodes').innerHTML=pos.map(([x,y,d],j)=>{
 let col=s.level[j]?'#5df5ce':hostile(j)?'#ff7485':'#ffc477'
 return '<button onclick="focusWorld('+j+')" class="planet '+(incoming(j).length?'alert ':'')+(i===j?'active':'')+'" style="left:'+x+'%;top:'+y+'%;--d:min('+d+'px,'+d*.17+'vw);--c:'+colors[j]+'77"><img src="'+art[j]+'"><span><i style="color:'+col+'">●</i> '+names[j]+'<small>'+(s.level[j]?'⚔ '+defense(j):'⚔ '+s.power[j])+'</small></span></button>'}).join('')
 function action(k,title,off=false){return '<button onclick="buy('+k+')" '+(off||s.over||costs[k].some((v,j)=>v>s.r[j])?'disabled':'')+'>'+title+'<small>'+costs[k].map((v,j)=>v?v+'MCF'[j]:'').join(' ')+'</small></button>'}
 let g=s.base[i],sources=names.flatMap((n,j)=>j!==i&&s.level[j]&&power(s.base[j])?[j]:[]).sort((a,b)=>eta(a,i)-eta(b,i))
 let orders=sources.length?`<section>Send fleet <small>TO ${names[i].toUpperCase()}</small></section>
-<select id="origin" aria-label="Launch world" onchange="plan(true)">${sources.map(a=>'<option value="'+a+'">From '+names[a]+' · '+power(s.base[a])+' power · '+eta(a,i)+' turns</option>').join('')}</select>
+<select id="origin" aria-label="Launch world" onchange="plan(true)">${sources.map(a=>'<option value="'+a+'">From '+names[a]+' · '+power(s.base[a])+' power · '+eta(a,i)+(eta(a,i)===1?' turn':' turns')+'</option>').join('')}</select>
 <label>Fighters <b id="fightersN"></b><input aria-label="Fighters" id="fighters" type="range" min="0" oninput="plan()"></label>
 <label>Cruisers <b id="cruisersN"></b><input aria-label="Cruisers" id="cruisers" type="range" min="0" oninput="plan()"></label>
 <div id="forecast"></div><button class="go" id="send" onclick="dispatch()"></button>`:'<p>Build ships on another controlled world to send a fleet here.</p>'
 document.querySelector('aside').innerHTML=`<div class="row"><div><label>${l?'CONTROLLED':hostile(i)?'HOSTILE':'NEUTRAL'}</label><h1>${names[i]}</h1>Defense · ${l?defense(i):s.power[i]}</div><img id="portrait" src="${art[i]}"></div>
 ${incoming(i).map(r=>'<p class="warn">Incoming T'+r.at+' · '+r.enemy+' power from '+names[r.from]+'</p>').join('')}
-${l?`<section>Radar · Lv ${g.radar}<b>${g.radar+1} turn range</b></section>
-${action(4,g.radar===4?'Radar maxed':g.radar?'Upgrade radar':'Build radar',g.radar===4)}
+<div class="stock">${s.r.map((v,k)=>types[k]+' '+v).join('　')}</div><div id="switch"><button onclick="panel(0)" ${l?'':'hidden'}>Shipyard</button><button onclick="panel(1)">World</button><button onclick="panel(2)">Send fleet</button></div>
+<div class="panel">
 <section>Local fleet <b>${g.f} fighters · ${g.c} cruisers</b></section>
 ${action(0,'Fighter +2')}${action(1,'Cruiser +7')}${action(2,'Shield +6 ('+6*g.shield+')')}
+</div><div class="panel">
+${l?`<section>Radar · Lv ${g.radar}<b>${g.radar+1} turn range</b></section>
+${action(4,g.radar===4?'Radar maxed':g.radar?'Upgrade radar':'Build radar',g.radar===4)}
 ` :''}
-${orders}
 <section>Production / turn <small>${l?'LV '+l:'ON CAPTURE'}</small></section><p>${income[i].map((v,j)=>'+'+v*(l||1)+' '+types[j]).join('　')}</p>
 ${l?action(3,l>=4?'Max mines':'Upgrade mines',l>=4):''}
-<button onclick="window.scrollTo(0,0)">↑ Return to sector</button>`
+</div><div class="panel">${orders}</div>`
+panel(l?mode:mode===0?2:mode);hud()
 plan(true);movements()
 $('end').disabled=!!s.over
-$('goal').textContent='Secure all worlds and repel remaining raids'
 if(s.over)document.querySelector('aside').innerHTML='<h1>'+s.over+'</h1><p>Turn '+s.t+' · '+count+' worlds controlled</p><button onclick="resetGame()">Play again</button>'
 }
+const views=document.querySelectorAll('.view')
+const icons=['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20 M16 8l-2 6-6 2 2-6z','M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16 M4 12C-7 24 30 8 20 7','M12 2l9 19-9-5-9 5z M12 16v-5','M3 4h18v16H3z M7 9h10M7 13h10M7 17h5']
+$('dock').innerHTML=['Sector','Worlds','Fleets','News'].map((title,j)=>`<button onclick="tab(${j})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[j]}"/></svg>${title}${j===2?'<span id="badge"></span>':''}</button>`).join('')
+function tab(j){
+ $('sheet').close()
+ views.forEach((v,k)=>{v.hidden=k!==j;$('dock').children[k].classList.toggle('on',j===k)})
+ views[j].scrollTop=0
+}
+let mode=0
+function panel(j){
+ mode=j
+ document.querySelectorAll('.panel').forEach((v,k)=>{v.hidden=k!==j;$('switch').children[k].classList.toggle('on',k===j)})
+ $('sheet').scrollTop=0
+}
+$('sheet').onclick=e=>{if(e.target===$('sheet')&&e.clientY<$('sheet').getBoundingClientRect().top)$('sheet').close()}
+function hud(){
+ let s=state,flights=s.routes.filter(r=>!r.enemy||r.seen),threats=flights.filter(r=>r.enemy).sort((a,b)=>a.at-b.at),r=threats[0]
+ $('badge').hidden=!threats.length||!!s.over
+ $('badge').textContent=threats.length
+ $('status').innerHTML=s.over?'<b>'+s.over+'</b><span>New campaign ›</span>':r?'<div class="warn">'+names[r.to]+' • Incoming T'+r.at+' ›</div><span>'+r.enemy+' power · '+defense(r.to)+' stationed</span>':'<b>Lyra Expanse　›</b><span></span>'
+ if(!r&&!s.over)$('status').lastChild.textContent=s.log[0].msg
+ $('status').onclick=s.over?resetGame:r?()=>focusWorld(r.to):()=>tab(3)
+ $('worlds').innerHTML=names.map((n,j)=>`<button class="world" onclick="focusWorld(${j})"><img src="${art[j]}"><div>${n}<small>${s.level[j]?'Radar '+s.base[j].radar+' · Mines '+s.level[j]:hostile(j)?'Hostile':'Neutral'}</small></div><b>${incoming(j).length?'⚠ ':''}⚔ ${s.level[j]?defense(j):s.power[j]}　›</b></button>`).join('')
+ $('paths').innerHTML=flights.map(f=>{
+ let [x,y]=pos[f.from],[u,v]=pos[f.to],color=f.enemy?'#ff8383':'#63f3d4'
+ return `<line x1="${x}%" y1="${y}%" x2="${u}%" y2="${v}%" stroke="${color}" stroke-dasharray="5 4" stroke-width="2"/><circle cx="${(x+u)/2}%" cy="${(y+v)/2}%" r="4" fill="${color}"/>`
+ }).join('')
+}
+tab(0)
 render()
 </script>
