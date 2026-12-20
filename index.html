@@ -102,6 +102,7 @@ aside button.blocked:disabled{opacity:1;background:#121e30;color:#b4c1d4;border-
 #sheet .panel label[hidden]{display:none}
 #sheet .panel section b{text-align:right}
 #sheet .panel button small{font-size:11px}
+.scrap{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:7px}.scrap b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.scrap+small{letter-spacing:0}
 </style>
 <header><div class="row"><strong><em>◢◤</em> VOIDFRONT</strong><small id="turn"></small><button id="help" aria-label="Field guide" onclick="guide.showModal()">?</button></div><div id="resources"></div></header>
 <main>
@@ -300,7 +301,7 @@ function captureLabel(b){
  return b.captured.length===1?'Fleet captured in transit':b.captured.length+' fleets captured in transit'
 }
 function battleCard(b,j){
- return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost${b.loot?'<br><em>'+lootText(b.loot)+'</em>':''}${hulls.some(([key])=>b[key])?'<br>Other ships lost · '+hulls.reduce((v,[key])=>v+(b[key]||0)-(b['left'+key]||0),0):''}${b.captured?.length?'<br><em>'+captureLabel(b)+'</em>':''}</div><b>›</b></button>`
+ return `<button class="news record" onclick="showBattle(${j})"><img src="${art[b.i]}" alt=""><div><small>T${b.t} · ${b.raid?'DEFENSE':'ASSAULT'}</small><br><b class="${b.win?'':'warn'}">${outcome(b)}</b><br>${b.f-b.leftF} fighters lost · ${b.c-b.leftC} cruisers lost${b.loot?'<br><em>Scrap · '+lootText(b.loot)+'</em>':''}${hulls.some(([key])=>b[key])?'<br>Other ships lost · '+hulls.reduce((v,[key])=>v+(b[key]||0)-(b['left'+key]||0),0):''}${b.captured?.length?'<br><em>'+captureLabel(b)+'</em>':''}</div><b>›</b></button>`
 }
 let historyOnly=false
 function news(filter=historyOnly){
@@ -327,7 +328,9 @@ function showBattle(j){
  <img src="${art[b.i]}" alt=""><h2 class="${b.win?'':'warn'}">${outcome(b)}</h2>
  <small>${names[b.from]} → ${names[b.i]} · T${b.start}–T${b.t}</small>
  <p>${b.raid?(b.win?'Your defenses stopped the raid.':'The raid broke through by '+(b.enemy-own)+' power.'):(b.win?'Your fleet overcame the garrison.':'You needed '+(b.enemy-(b.breach||0)-own+1)+' more power to break through.')}</p>
- ${b.loot?`<div class="spoils"><b>Salvage recovered · ${b.loot.rate}%</b><div>${lootText(b.loot)}</div><small>From ${b.loot.f} fighters and ${b.loot.c} cruisers</small></div>`:''}
+ ${b.loot?`<div class="spoils"><div class="row"><b>Scrap recovered</b><b>${b.loot.rate}%</b></div>
+ <div class="scrap">${b.loot.gains.map((n,i)=>`<div>${types[i]}<b>+${n}</b></div>`).join('')}</div>
+ <small>Added to reserves from ${b.loot.f} fighter${b.loot.f===1?'':'s'} and ${b.loot.c} cruiser${b.loot.c===1?'':'s'}.</small></div>`:b.raid&&b.win?'<p>No scrap data recorded for this defense.</p>':''}
  ${b.captured?.length?`<div class="spoils"><b>${captureLabel(b)}</b>${b.captured.map(r=>`<div>${names[b.i]} → ${names[r.to]} · T${r.at} · +${power(r)} power<br>${r.f} fighter${r.f===1?'':'s'} · ${r.c} cruiser${r.c===1?'':'s'}</div>`).join('')}</div>`:''}
  ${line(b.raid?'Your defense':'Your strike fleet',own,true)}
  ${line(b.raid?'Enemy raid':'Defense after breach',b.enemy-(b.breach||0),false)}
